@@ -57,7 +57,8 @@ def gather_jobs(config, log=print):
 
 def refilter_found(tracker, job_filter):
     skipped = 0
-    for row in tracker.list_all(status="found"):
+    rows = tracker.list_all(status="found") + tracker.list_all(status="queued")
+    for row in rows:
         job = Job(row["company"], row["role"], row["link"] or "", row["location"] or "",
                   row["source"] or "", posted=row["posted"] or "")
         reason = job_filter.reason_to_drop(job)

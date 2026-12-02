@@ -54,7 +54,7 @@ python-docx · pytest · macOS launchd (weekday schedule)
 | `agent/review.py`, `agent/home.py` | The local review and apply page |
 | `agent/tracker.py` | SQLite tracker and duplicate detection |
 | `agent/schedule.py` | Weekday schedule |
-| `tests/` | 70 tests (no network or API calls) |
+| `tests/` | 73 tests (no network or API calls) |
 
 ## Running it
 

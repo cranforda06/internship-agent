@@ -121,6 +121,24 @@ def test_refilter_skips_found_jobs_that_no_longer_pass(tmp_path):
     t.close()
 
 
+def test_refilter_takes_old_postings_off_the_home_page(tmp_path):
+    from datetime import date, timedelta
+
+    from agent.finder import refilter_found
+    from agent.tracker import Tracker
+    t = Tracker(tmp_path / "t.db")
+    old = (date.today() - timedelta(days=30)).isoformat()
+    new = date.today().isoformat()
+    stale = t.add("Acme", "IT Intern", status="queued", location="Richmond, VA", posted=old)
+    fresh = t.add("Globex", "IT Intern", status="queued", location="Richmond, VA", posted=new)
+    ready = t.add("Initech", "IT Intern", status="approved", location="Richmond, VA", posted=old)
+    assert refilter_found(t, make_filter()) == 1
+    assert t.get(stale)["status"] == "skipped"
+    assert t.get(fresh)["status"] == "queued"
+    assert t.get(ready)["status"] == "approved"
+    t.close()
+
+
 def test_it_engineer_titles_pass_but_other_engineering_does_not():
     search = {"include_keywords": ["analyst"], "it_keywords": ["cloud", "network", "IT support"],
               "exclude_keywords": ["engineer", "engineering", "software engineer", "electrical"]}

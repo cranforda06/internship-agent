@@ -95,3 +95,19 @@ def test_flagged_issue_marks_needs_attention(tmp_path, monkeypatch):
     report, _ = tailor.tailor_job(claude, {"model": "claude-opus-5-5"}, ORIGINAL, t.get(job), tmp_path)
     assert report["needs_attention"] is True
     t.close()
+
+
+def test_resume_files_get_a_folder_per_job(tmp_path):
+    from agent.tailor import resume_paths
+
+    original = "# Alex Cranford\nresume"
+    job = {"id": 1, "company": "RTX", "role": "Digital Technology Intern", "tailor_report": None}
+    pdf, docx = resume_paths(original, job, tmp_path)
+    folder = tmp_path / "RTX - Digital Technology Intern"
+    assert pdf == folder / "RTX Alex Cranford Resume.pdf"
+    assert docx == folder / "RTX Alex Cranford Resume.docx"
+    folder.mkdir()
+    same_title = {"id": 2, "company": "RTX", "role": "Digital Technology Intern", "tailor_report": None}
+    assert resume_paths(original, same_title, tmp_path)[0].parent.name == "RTX - Digital Technology Intern (2)"
+    again = dict(job, tailor_report=f'{{"pdf": "{pdf}"}}')
+    assert resume_paths(original, again, tmp_path)[0] == pdf

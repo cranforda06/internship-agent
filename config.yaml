@@ -199,11 +199,25 @@ workday_sites:
   thales.wd3.myworkdayjobs.com/Careers: Thales
   leonardocompany.wd3.myworkdayjobs.com/LeonardoCareerSite: Leonardo
   globalhr.wd5.myworkdayjobs.com/rec_rtx_ext_gateway: RTX
+  leidos.wd5.myworkdayjobs.com/External: Leidos
+  ngc.wd1.myworkdayjobs.com/Northrop_Grumman_External_Site: Northrop Grumman
+  fanniemae.wd1.myworkdayjobs.com/FannieMaeCareers: Fannie Mae
+  mitre.wd5.myworkdayjobs.com/MITRE: MITRE
+  geico.wd1.myworkdayjobs.com/External: GEICO
+  truist.wd1.myworkdayjobs.com/Careers: Truist
+  sentara.wd1.myworkdayjobs.com/SCS: Sentara Health
+  mastercard.wd1.myworkdayjobs.com/CorporateCareers: Mastercard
+  elevancehealth.wd1.myworkdayjobs.com/ANT: Elevance Health
+  humana.wd5.myworkdayjobs.com/Humana_External_Career_Site: Humana
+  travelers.wd5.myworkdayjobs.com/External: Travelers
+  nationwide.wd1.myworkdayjobs.com/Nationwide_Career: Nationwide
+  usaa.wd1.myworkdayjobs.com/USAAJOBSWD: USAA
+  cvshealth.wd1.myworkdayjobs.com/CVS_Health_Careers: CVS Health
 
 scoring:
   model: claude-opus-5-5
   effort: low
-  min_fit_score: 65
+  min_fit_score: 61
   default_limit: 10
 
 tailoring:
@@ -212,8 +226,8 @@ tailoring:
   check_effort: medium
 
 daily:
-  queue_size: 25
   auto_approve_min_fit: 75
   max_to_score: 40
 
 output_dir: output/resumes
+resume_dir: ~/Desktop/Internship Agent Resumes

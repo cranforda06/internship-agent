@@ -127,7 +127,24 @@ def _file_name(original):
     return re.sub(r"\W+", "_", first[2:].strip()).strip("_") + "_Resume"
 
 
-def tailor_job(claude, settings, original, row, out_root):
+def _clean(text):
+    return re.sub(r"\s+", " ", re.sub(r"[/\\:*?\"<>|]+", " ", text)).strip()
+
+
+def resume_paths(original, row, resume_dir):
+    person = _file_name(original).replace("_", " ")
+    mine = json.loads(row["tailor_report"] or "{}").get("pdf") if "tailor_report" in row.keys() else None
+    company = _clean(row["company"])
+    base = f"{company} - {_clean(row['role'])[:80]}"
+    for name in (base, f"{base} ({row['id']})"):
+        folder = Path(resume_dir) / name
+        pdf = folder / f"{company} {person}.pdf"
+        if not folder.exists() or (mine and Path(mine).parent == folder):
+            break
+    return pdf, pdf.with_suffix(".docx")
+
+
+def tailor_job(claude, settings, original, row, out_root, resume_dir=None):
     job_text = (f"Company: {row['company']}\nTitle: {row['role']}\n"
                 f"Location: {row['location'] or 'n/a'}\n\n"
                 f"Job description:\n{row['description'] or 'NOT AVAILABLE (tailor to the title).'}")
@@ -148,10 +165,15 @@ def tailor_job(claude, settings, original, row, out_root):
 
     folder = Path(out_root) / f"{row['id']}-{_slug(row['company'])}-{_slug(row['role'])}"
     folder.mkdir(parents=True, exist_ok=True)
-    name = _file_name(original)
     (folder / "resume.md").write_text(resume_md, encoding="utf-8")
-    pages = render.to_pdf(resume_md, folder / f"{name}.pdf")
-    render.to_docx(resume_md, folder / f"{name}.docx")
+    if resume_dir:
+        pdf, docx = resume_paths(original, row, resume_dir)
+        pdf.parent.mkdir(parents=True, exist_ok=True)
+    else:
+        name = _file_name(original)
+        pdf, docx = folder / f"{name}.pdf", folder / f"{name}.docx"
+    pages = render.to_pdf(resume_md, pdf)
+    render.to_docx(resume_md, docx)
 
     report = {
         "job_id": row["id"],
@@ -160,8 +182,8 @@ def tailor_job(claude, settings, original, row, out_root):
         "ai_check_issues": check["issues"],
         "code_check_problems": code_checks(original, resume_md),
         "pages": pages,
-        "pdf": str(folder / f"{name}.pdf"),
-        "docx": str(folder / f"{name}.docx"),
+        "pdf": str(pdf),
+        "docx": str(docx),
     }
     serious = [i for i in report["ai_check_issues"] if i["severity"] != "minor"]
     report["needs_attention"] = bool(serious or report["code_check_problems"] or pages > 1)
@@ -185,11 +207,14 @@ def tailor_queue(config, tracker, claude, original, count, log=print):
 
     search, settings = config["search"], config["tailoring"]
     matches = sorted(tracker.scored_matches(),
-                     key=lambda r: -adjusted_score(r["fit_score"], r["location"], search))
+                     key=lambda r: (r["posted"] or "",
+                                    adjusted_score(r["fit_score"], r["location"], search)),
+                     reverse=True)
     done = 0
     for row in matches[:count]:
         try:
-            report, folder = tailor_job(claude, settings, original, row, config["output_dir"])
+            report, folder = tailor_job(claude, settings, original, row, config["output_dir"],
+                                         config.get("resume_dir"))
         except (ClaudeError, KeyError) as e:
             log(f"  ! {row['company']} - {row['role']}: {e}")
             continue

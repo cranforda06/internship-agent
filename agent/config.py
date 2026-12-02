@@ -14,6 +14,7 @@ def load_config(path=PROJECT_ROOT / "config.yaml"):
     config["resume_path"] = PROJECT_ROOT / config["resume_path"]
     config["tracker_path"] = PROJECT_ROOT / config["tracker_path"]
     config["output_dir"] = PROJECT_ROOT / config.get("output_dir", "output/resumes")
+    config["resume_dir"] = PROJECT_ROOT / Path(config.get("resume_dir", "output/Internship Agent Resumes")).expanduser()
     return config
 
 

@@ -114,7 +114,9 @@ def score_found_jobs(config, tracker, scorer, limit, log=print, stop_after_good=
     counts = {"good": 0, "skipped": 0, "errors": 0}
 
     rows = tracker.unscored()
-    rows = sorted(rows, key=lambda r: not is_preferred_location(r["location"], preferred))
+    rows = sorted(rows, key=lambda r: (r["posted"] or "",
+                                       is_preferred_location(r["location"], preferred)),
+                  reverse=True)
 
     for row in rows[:limit]:
         if stop_after_good is not None and counts["good"] >= stop_after_good:

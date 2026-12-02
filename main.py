@@ -173,7 +173,8 @@ def cmd_tailor(config, tracker, args):
     claude, resume_text = setup
     print(f"Tailoring your resume for {row['company']} - {row['role']}...")
     result = _run_with_api(claude, lambda: tailor_job(
-        claude, config["tailoring"], resume_text, row, config["output_dir"]))
+        claude, config["tailoring"], resume_text, row, config["output_dir"],
+        config.get("resume_dir")))
     if result is None:
         return 1
     report, folder = result
@@ -235,34 +236,27 @@ def _prepare(config, tracker, args):
 
     from agent.approval import auto_approve
 
-    size = args.count or config["daily"]["queue_size"]
-    queued = len(tracker.list_all(status="queued")) + len(tracker.list_all(status="approved"))
-    need = size - queued
-    if need <= 0:
-        print(f"You already have {queued} tailored job(s) waiting (to review or apply). "
-              f"Finish those first: python main.py review / python main.py apply")
-        return 0, f"{queued} jobs from before are still waiting. Run: python main.py review or apply"
-
     if not args.no_find:
         print("Step 1/3: Finding new internships...")
         cmd_find(config, tracker, args)
+
     setup = _setup_claude(config)
     if not setup:
         return 1, "Couldn't start: check your API key in .env and data/resume.md."
     claude, resume_text = setup
 
     def work():
-        have = len(tracker.scored_matches())
-        if have < need:
-            print(f"\nStep 2/3: Scoring until {need - have} more good match(es) are found...")
+        if tracker.count_unscored():
+            print("\nStep 2/3: Scoring new finds, newest first...")
             scorer = Scorer(claude, resume_text, config["scoring"]["model"],
                             config["scoring"].get("effort", "low"))
-            score_found_jobs(config, tracker, scorer, config["daily"]["max_to_score"],
-                             stop_after_good=need - have)
+            score_found_jobs(config, tracker, scorer, config["daily"]["max_to_score"])
         else:
-            print(f"\nStep 2/3: Already have {have} scored match(es), no scoring needed.")
-        print(f"\nStep 3/3: Tailoring your resume for the top {need}...")
-        return tailor_queue(config, tracker, claude, resume_text, need)
+            print("\nStep 2/3: No new finds to score.")
+        matches = len(tracker.scored_matches())
+        count = min(args.count, matches) if args.count else matches
+        print(f"\nStep 3/3: Tailoring your resume for {count} good match(es), newest first...")
+        return tailor_queue(config, tracker, claude, resume_text, count)
 
     done = _run_with_api(claude, work)
     if done is None:
@@ -572,7 +566,7 @@ def build_parser():
     p.add_argument("id", type=int, help="The # shown by 'jobs'")
 
     p = sub.add_parser("prepare", help="Daily routine: find, score, and tailor your top matches")
-    p.add_argument("--count", type=int, help="How many to prepare (default from config.yaml)")
+    p.add_argument("--count", type=int, help="Most to tailor in one run (default: every good match)")
     p.add_argument("--no-find", action="store_true", help="Skip downloading new listings")
     p.add_argument("--notify", action="store_true", help="Show a notification when done (used by the schedule)")
     p.add_argument("--scheduled-at", help=argparse.SUPPRESS)
